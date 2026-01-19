@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title> Smart SolarTrack | Eco-Analysis</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <style>
+        :root {
+            --matcha-dark: #3E5340;
+            --matcha-mid: #8FB996;
+            --matcha-soft: rgba(233, 242, 235, 0.4); /* Made more transparent */
+            --strawberry: #FF8A8A;
+            --strawberry-soft: rgba(255, 241, 241, 0.5); /* Made more transparent */
+            --white-glass: rgba(255, 255, 255, 0.4); /* Core glass effect */
+        }
+
+        * { box-sizing: border-box; transition: all 0.3s ease; }
+
+        body {
+            font-family: 'Inter', system-ui, sans-serif;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+            align-items: center;
+            /* Bright Background Image */
+            background: linear-gradient(rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.1)), 
+                        url('https://images.unsplash.com/photo-1473448912268-2022ce9509d8?auto=format&fit=crop&q=80&w=2041');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+        }
+
+        .dashboard-container {
+            width: 100%;
+            max-width: 1100px;
+            background: rgba(255, 255, 255, 0.7); /* Transparent Main Panel */
+            backdrop-filter: blur(12px); 
+            border-radius: 30px;
+            padding: 30px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+
+        .logo-box { display: flex; align-items: center; gap: 10px; }
+        .logo-box i { font-size: 28px; color: var(--matcha-mid); }
+        .logo-box h1 { font-size: 1.2rem; margin: 0; text-transform: uppercase; letter-spacing: 1px; color: var(--matcha-dark); }
+
+        .live-status-badge {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: rgba(255, 255, 255, 0.5);
+            padding: 8px 18px;
+            border-radius: 15px;
+            border: 1px solid var(--matcha-mid);
+        }
+
+        .dot {
+            height: 8px; width: 8px; background-color: #4CAF50;
+            border-radius: 50%; display: inline-block; animation: blink 1.2s infinite;
+        }
+
+        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+        .time-text-box { text-align: right; }
+        #live-time { font-weight: 800; font-size: 1.1rem; color: var(--matcha-dark); }
+        #live-date { font-size: 9px; text-transform: uppercase; letter-spacing: 0.5px; opacity: 0.7; }
+
+        .impact-row {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .impact-card {
+            background: var(--strawberry-soft);
+            border: 1px dashed var(--strawberry);
+            border-radius: 20px;
+            padding: 15px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .impact-card i { font-size: 28px; color: var(--strawberry); }
+        .impact-data h4 { margin: 0; font-size: 10px; color: var(--strawberry); text-transform: uppercase; }
+        .impact-data p { margin: 0; font-size: 1.1rem; font-weight: 700; color: var(--matcha-dark); }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .card { 
+            background: var(--matcha-soft); /* Transparent Gauge Cards */
+            border-radius: 20px; 
+            padding: 20px; 
+            text-align: center; 
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .card-label { display: block; font-size: 10px; font-weight: 700; text-transform: uppercase; color: var(--matcha-dark); margin-bottom: 12px; }
+        .gauge-wrapper { position: relative; height: 80px; }
+        .value-text { font-size: 1.8rem; font-weight: 800; margin-top: -35px; position: relative; z-index: 2; color: var(--matcha-dark); }
+
+        .charts-container { display: flex; flex-direction: row; gap: 20px; width: 100%; }
+
+        .graph-card {
+            background: var(--white-glass); /* Fully Transparent Line Chart Cards */
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 20px;
+            padding: 20px;
+            height: 320px;
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .graph-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .expand-btn { background: rgba(255,255,255,0.4); border: none; border-radius: 8px; color: var(--matcha-dark); cursor: pointer; padding: 4px; }
+
+        .chart-container-inner { flex-grow: 1; width: 100%; min-height: 0; }
+
+        .alert-toast {
+            background: rgba(255, 249, 196, 0.8);
+            backdrop-filter: blur(5px);
+            color: #827717;
+            padding: 10px 15px;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            margin-top: 10px;
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            border: 1px solid #FBC02D;
+        }
+
+        .full-screen-mode {
+            position: fixed !important; top: 0 !important; left: 0 !important;
+            width: 100vw !important; height: 100vh !important; z-index: 999;
+            background: rgba(255,255,255,0.95) !important; padding: 40px !important; 
+            display: flex !important; flex-direction: column !important;
+        }
+
+        @media (max-width: 768px) {
+            .charts-container, .impact-row { flex-direction: column; grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="dashboard-container">
+    <header>
+        <div class="logo-box">
+            <i class="ph-fill ph-leaf"></i>
+            <h1> Smart SolarTrack <span style="color: var(--strawberry)">Monitoring</span></h1>
+        </div>
+        
+        <div class="live-status-badge">
+            <span class="dot"></span>
+            <div class="time-text-box">
+                <div id="live-time">00:00:00</div>
+                <div id="live-date">LOADING DATE...</div>
+            </div>
+        </div>
+    </header>
+
+    <div class="impact-row">
+        <div class="impact-card">
+            <i class="ph-bold ph-tree"></i>
+            <div class="impact-data">
+                <h4>Carbon Saved</h4>
+                <p id="carbon-val">0.96 kg</p>
+            </div>
+        </div>
+        <div class="impact-card">
+            <i class="ph-bold ph-lightning-bolt"></i>
+            <div class="impact-data">
+                <h4>Yield Gain</h4>
+                <p id="yield-val">+35.2%</p>
+            </div>
+        </div>
+        <div class="impact-card">
+            <i class="ph-bold ph-sparkle"></i>
+            <div class="impact-data">
+                <h4>Solar Panel Health</h4>
+                <p id="health-val">Optimal</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="metrics-grid">
+        <div class="card">
+            <span class="card-label">Intensity</span>
+            <div class="gauge-wrapper">
+                <canvas id="gauge1"></canvas>
+                <div class="value-text">2,732<span style="font-size: 0.8rem; opacity: 0.5;">lx</span></div>
+            </div>
+        </div>
+        <div class="card">
+            <span class="card-label">Voltage</span>
+            <div class="gauge-wrapper">
+                <canvas id="gauge2"></canvas>
+                <div class="value-text">3.8<span style="font-size: 0.8rem; opacity: 0.5;">V</span></div>
+            </div>
+        </div>
+        <div class="card">
+            <span class="card-label">Servo Angle</span>
+            <div class="gauge-wrapper">
+                <canvas id="gauge3"></canvas>
+                <div class="value-text">35<span style="font-size: 0.8rem; opacity: 0.5;">°</span></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="charts-container">
+        <div class="graph-card" id="card-l1">
+            <div class="graph-header">
+                <span class="card-label" style="margin:0">Intensity History</span>
+                <button class="expand-btn" onclick="toggleFull('card-l1')"><i class="ph-bold ph-corners-out"></i></button>
+            </div>
+            <div class="chart-container-inner"><canvas id="line1"></canvas></div>
+        </div>
+
+        <div class="graph-card" id="card-l2">
+            <div class="graph-header">
+                <span class="card-label" style="margin:0">Voltage Trends</span>
+                <button class="expand-btn" onclick="toggleFull('card-l2')"><i class="ph-bold ph-corners-out"></i></button>
+            </div>
+            <div class="chart-container-inner"><canvas id="line2"></canvas></div>
+            <div id="dust-alert" class="alert-toast">
+                <div style="display:flex; align-items:center; gap:8px;">
+                    <i class="ph-bold ph-warning-circle"></i>
+                    <span>Maintenance: Clean Panel Recommended.</span>
+                </div>
+                <i class="ph ph-x" style="cursor:pointer;" onclick="this.parentElement.style.display='none'"></i>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function updateLiveClock() {
+        const now = new Date();
+        document.getElementById('live-time').innerText = now.toLocaleTimeString();
+        document.getElementById('live-date').innerText = now.toLocaleDateString(undefined, { 
+            weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' 
+        });
+    }
+    setInterval(updateLiveClock, 1000);
+
+    function toggleFull(id) {
+        const el = document.getElementById(id);
+        const icon = el.querySelector('.expand-btn i');
+        el.classList.toggle('full-screen-mode');
+        icon.className = el.classList.contains('full-screen-mode') ? 'ph-bold ph-corners-in' : 'ph-bold ph-corners-out';
+        setTimeout(() => { 
+            const chart = Chart.getChart(el.querySelector('canvas'));
+            if (chart) chart.resize(); 
+        }, 350);
+    }
+
+    function createGauge(id, val, max, color) {
+        new Chart(document.getElementById(id), {
+            type: 'doughnut',
+            data: { datasets: [{ data: [val, max - val], backgroundColor: [color, 'rgba(255,255,255,0.3)'], borderWidth: 0, circumference: 180, rotation: 270, borderRadius: 8 }] },
+            options: { cutout: '85%', plugins: { tooltip: {enabled: false}, legend: {display: false}}, maintainAspectRatio: false }
+        });
+    }
+
+    function createLine(id, color, data) {
+        return new Chart(document.getElementById(id), {
+            type: 'line',
+            data: {
+                labels: ['10am', '11am', '12pm', '1pm', '2pm', '3pm'],
+                datasets: [{ data: data, borderColor: color, borderWidth: 3, pointRadius: 4, tension: 0.4, fill: true, backgroundColor: color + '33' }]
+            },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
+                scales: { 
+                    x: { grid: { display: false }, ticks: { color: '#3E5340' } }, 
+                    y: { grid: { color: 'rgba(255,255,255,0.2)' }, ticks: { color: '#3E5340' } } 
+                }
+            }
+        });
+    }
+
+    window.onload = () => {
+        updateLiveClock();
+        createGauge('gauge1', 2732, 4095, '#8FB996');
+        createGauge('gauge2', 3.8, 5, '#FF8A8A');
+        createGauge('gauge3', 35, 180, '#3E5340');
+        createLine('line1', '#8FB996', [1800, 2400, 3100, 2732, 2200, 1900]);
+        createLine('line2', '#FF8A8A', [2.1, 3.2, 3.9, 3.8, 3.1, 2.5]);
+    };
+</script>
+
+</body>
+</html>
